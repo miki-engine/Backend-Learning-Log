@@ -1,4 +1,4 @@
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
 from datetime import datetime, timezone
 
@@ -48,3 +48,27 @@ async def create_task(task: TaskCreate) -> Task:
     next_id += 1
 
     return new_task
+
+
+@app.get(
+    "/tasks",
+    response_model=list[Task]
+)
+def get_tasks() -> list[Task]:
+    task_list = list(tasks.values())
+
+    return task_list
+
+
+@app.get(
+    "/tasks/{task_id}",
+    response_model=Task
+)
+def get_task(task_id: int) -> Task:
+    if task_id not in tasks:
+        raise HTTPException(
+            status_code=404,
+            detail="Task not found",
+        )
+
+    return tasks[task_id]
