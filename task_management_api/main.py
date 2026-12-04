@@ -14,6 +14,12 @@ class Task(TaskCreate):
     created_at: datetime
 
 
+class TaskUpdate(BaseModel):
+    title: str | None = None
+    description: str | None = None
+    completed: bool = False
+
+
 app = FastAPI()
 
 next_id = 1
@@ -72,3 +78,32 @@ def get_task(task_id: int) -> Task:
         )
 
     return tasks[task_id]
+
+
+@app.patch(
+    "/tasks/{task_id}",
+    response_model=Task
+)
+def update_task(
+    task_id: int,
+    task: TaskUpdate,
+) -> Task:
+    if task_id not in tasks:
+        raise HTTPException(
+            status_code=404,
+            detail="Task not found",
+        )
+
+    updated_data = task.model_dump(exclude_unset=True)
+
+    if "title" in updated_data and updated_data["title"] is None:
+        raise HTTPException(
+            status_code=422,
+            detail="Title must not be null"
+        )
+
+    updated = tasks[task_id].model_copy(update=updated_data)
+
+    tasks[task_id] = updated
+
+    return updated
