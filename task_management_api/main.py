@@ -1,11 +1,27 @@
 from fastapi import FastAPI, HTTPException
-from pydantic import BaseModel
+from pydantic import BaseModel, StringConstraints
 from datetime import datetime, timezone
+from typing import Annotated
+
+
+TitleStr = Annotated[
+    str,
+    StringConstraints(
+        min_length=1,
+        max_length=100,
+        strip_whitespace=True,
+    )
+]
+
+DescriptionStr = Annotated[
+    str,
+    StringConstraints(max_length=500)
+]
 
 
 class TaskCreate(BaseModel):
-    title: str
-    description: str | None = None
+    title: TitleStr
+    description: DescriptionStr | None = None
 
 
 class Task(TaskCreate):
@@ -15,8 +31,8 @@ class Task(TaskCreate):
 
 
 class TaskUpdate(BaseModel):
-    title: str | None = None
-    description: str | None = None
+    title: TitleStr | None = None
+    description: DescriptionStr | None = None
     completed: bool = False
 
 
