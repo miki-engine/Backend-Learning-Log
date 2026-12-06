@@ -76,10 +76,13 @@ async def create_task(task: TaskCreate) -> Task:
     "/tasks",
     response_model=list[Task]
 )
-def get_tasks() -> list[Task]:
+def get_tasks(completed: bool | None = None) -> list[Task]:
     task_list = list(tasks.values())
 
-    return task_list
+    if completed is None:
+        return task_list
+
+    return [task for task in task_list if task.completed == completed]
 
 
 @app.get(
