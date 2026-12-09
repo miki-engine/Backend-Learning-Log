@@ -41,3 +41,54 @@ def test_get_tasks_empty():
 
     assert response.status_code == 200
     assert response.json() == []
+
+
+@pytest.mark.parametrize(
+    "payload",
+    [
+        {},
+        {"title": ""},
+        {"title": 123},
+        {"title": "  "},
+        {"title": "a" * 101},
+        {
+            "title": "Python",
+            "description": "a" * 501,
+        },
+    ],
+    ids=[
+        "missing_title",
+        "empty_title",
+        "invalid_title_type",
+        "whitespace_title",
+        "title_too_long",
+        "description_too_long",
+    ]
+)
+def test_create_task_invalid_input(payload):
+    response = client.post(
+        "/tasks",
+        json=payload,
+    )
+
+    assert response.status_code == 422
+
+
+def test_invalid_creation_does_not_change_state():
+    response = client.post(
+        "/tasks",
+        json={"title": ""},
+    )
+    assert response.status_code == 422
+
+    response = client.get("/tasks")
+    assert response.status_code == 200
+    assert response.json() == []
+
+    response = client.post(
+        "/tasks",
+        json={"title": "Study Python"},
+    )
+    assert response.status_code == 201
+    data = response.json()
+    assert data["id"] == 1
