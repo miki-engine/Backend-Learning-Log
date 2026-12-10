@@ -92,3 +92,83 @@ def test_invalid_creation_does_not_change_state():
     assert response.status_code == 201
     data = response.json()
     assert data["id"] == 1
+
+
+@pytest.mark.parametrize(
+    "payload, expected_title, expected_description",
+    [
+        (
+            {"title": "a"},
+            "a",
+            None,
+        ),
+        (
+            {"title": "a" * 100},
+            "a" * 100,
+            None,
+        ),
+        (
+            {"title": "Python", "description": "a" * 500},
+            "Python",
+            "a" * 500,
+        ),
+        (
+            {"title": "Python", "description": None},
+            "Python",
+            None,
+        ),
+        (
+            {"title": " Python  "},
+            "Python",
+            None,
+        ),
+    ],
+    ids=[
+        "min_title",
+        "max_title",
+        "max_description",
+        "none_description",
+        "space_title",
+    ],
+)
+def test_create_task_valid_input(
+    payload,
+    expected_title,
+    expected_description,
+):
+    response = client.post(
+        "/tasks",
+        json=payload,
+    )
+
+    assert response.status_code == 201
+    data = response.json()
+    assert data["title"] == expected_title
+    assert data["description"] == expected_description
+
+
+def test_get_task():
+    response = client.post(
+        "/tasks",
+        json={"title": "Study Python"},
+    )
+    assert response.status_code == 201
+    post_data = response.json()
+    task_id = post_data["id"]
+
+    response = client.get(f"/tasks/{task_id}")
+    assert response.status_code == 200
+    get_data = response.json()
+    assert get_data == post_data
+
+
+def test_get_task_not_found():
+    response = client.get("/tasks/999")
+
+    assert response.status_code == 404
+
+
+def test_get_task_invalid_id():
+    response = client.get("/tasks/abc")
+
+    assert response.status_code == 422
