@@ -172,3 +172,96 @@ def test_get_task_invalid_id():
     response = client.get("/tasks/abc")
 
     assert response.status_code == 422
+
+
+def test_get_tasks():
+    titles = [
+        "Study Python",
+        "Study SQL",
+        "Study FastAPI",
+    ]
+    expected_tasks = []
+    for title in titles:
+        response = client.post(
+            "/tasks",
+            json={"title": title},
+        )
+
+        assert response.status_code == 201
+        data = response.json()
+        expected_tasks.append(data)
+
+    response = client.get("/tasks")
+    assert response.status_code == 200
+    get_data = response.json()
+    assert get_data == expected_tasks
+
+
+@pytest.mark.parametrize(
+    "completed, expected_ids",
+    [
+        (True, [2]),
+        (False, [1, 3]),
+    ],
+    ids=[
+        "completed",
+        "incomplete",
+    ],
+)
+def test_get_tasks_filtered(
+    completed,
+    expected_ids,
+):
+    titles = [
+        "Study Python",
+        "Study SQL",
+        "Study FastAPI",
+    ]
+    for title in titles:
+        response = client.post(
+            "/tasks",
+            json={"title": title},
+        )
+
+        assert response.status_code == 201
+
+    response = client.patch(
+        "/tasks/2",
+        json={"completed": True},
+    )
+    assert response.status_code == 200
+
+    response = client.get(
+        "/tasks",
+        params={"completed": completed},
+    )
+    assert response.status_code == 200
+    get_data = response.json()
+    task_ids = [data["id"] for data in get_data]
+    assert expected_ids == task_ids
+    assert all(data["completed"] is completed for data in get_data)
+
+
+def test_get_tasks_filtered_no_match():
+    response = client.post(
+        "/tasks",
+        json={"title": "Python"},
+    )
+    assert response.status_code == 201
+
+    response = client.get(
+        "/tasks",
+        params={"completed": True},
+    )
+    assert response.status_code == 200
+    data = response.json()
+    assert data == []
+
+
+def test_get_tasks_invalid_completed():
+    response = client.get(
+        "/tasks",
+        params={"completed": "abc"},
+    )
+
+    assert response.status_code == 422
