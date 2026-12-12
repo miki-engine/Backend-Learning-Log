@@ -265,3 +265,149 @@ def test_get_tasks_invalid_completed():
     )
 
     assert response.status_code == 422
+
+
+@pytest.mark.parametrize(
+    "payload",
+    [
+        {"title": "Study SQL"},
+        {"description": "Read chapter 2"},
+        {"description": None},
+        {"completed": True},
+        {}
+    ],
+    ids=[
+        "title_only",
+        "description_only",
+        "description_none",
+        "completed_update",
+        "nothing_updated",
+    ],
+)
+def test_update_task(payload):
+    response = client.post(
+        "/tasks",
+        json={
+            "title": "Study Python",
+            "description": "Read chapter 1",
+        },
+    )
+    assert response.status_code == 201
+    data = response.json()
+    expected = data.copy()
+    expected.update(payload)
+
+    response = client.patch(
+        "/tasks/1",
+        json=payload,
+    )
+    assert response.status_code == 200
+    assert response.json() == expected
+
+    response = client.get("/tasks/1")
+    assert response.status_code == 200
+    updated_task = response.json()
+    assert expected == updated_task
+
+
+def test_update_task_completed_to_false():
+    response = client.post(
+        "/tasks",
+        json={"title": "Python"},
+    )
+    assert response.status_code == 201
+
+    response = client.patch(
+        "/tasks/1",
+        json={"completed": True},
+    )
+    assert response.status_code == 200
+    assert response.json()["completed"] is True
+
+    response = client.get("/tasks/1")
+    assert response.status_code == 200
+    assert response.json()["completed"] is True
+
+    response = client.patch(
+        "/tasks/1",
+        json={"completed": False},
+    )
+    assert response.status_code == 200
+    assert response.json()["completed"] is False
+
+    response = client.get("/tasks/1")
+    assert response.status_code == 200
+    assert response.json()["completed"] is False
+
+
+@pytest.mark.parametrize(
+    "payload",
+    [
+        {"title": ""},
+        {"title": "  "},
+        {"title": 123},
+        {"title": "a" * 101},
+        {"title": None},
+        {"description": "a" * 501},
+        {"completed": None},
+        {"completed": "abc"},
+    ],
+    ids=[
+        "empty_title",
+        "whitespace_title",
+        "invalid_title_type",
+        "title_too_long",
+        "null_title",
+        "description_too_long",
+        "null_completed",
+        "invalid_completed",
+    ],
+)
+def test_update_task_invalid_input(payload):
+    response = client.post(
+        "/tasks",
+        json={
+            "title": "Python",
+            "description": "Study chapter 1",
+        }
+    )
+    assert response.status_code == 201
+    expected = response.json()
+
+    response = client.patch(
+        "/tasks/1",
+        json=payload,
+    )
+    assert response.status_code == 422
+
+    response = client.get("/tasks/1")
+    assert response.status_code == 200
+    assert response.json() == expected
+
+
+def test_update_task_not_found():
+    response = client.post(
+        "/tasks",
+        json={"title": "Python"},
+    )
+    assert response.status_code == 201
+
+    response = client.patch(
+        "/tasks/999",
+        json={"title": "English"},
+    )
+    assert response.status_code == 404
+
+
+def test_update_task_invalid_id():
+    response = client.post(
+        "/tasks",
+        json={"title": "Python"},
+    )
+    assert response.status_code == 201
+
+    response = client.patch(
+        "/tasks/abc",
+        json={"title": "English"},
+    )
+    assert response.status_code == 422
