@@ -411,3 +411,118 @@ def test_update_task_invalid_id():
         json={"title": "English"},
     )
     assert response.status_code == 422
+
+
+def test_delete_task():
+    response = client.post(
+        "/tasks",
+        json={"title": "Python"},
+    )
+    assert response.status_code == 201
+    task_id = response.json()["id"]
+
+    response = client.delete(f"/tasks/{task_id}")
+    assert response.status_code == 204
+    assert response.content == b""
+
+    response = client.get(f"/tasks/{task_id}")
+    assert response.status_code == 404
+
+    response = client.get("/tasks")
+    assert response.status_code == 200
+    assert response.json() == []
+
+
+def test_delete_task_keeps_other_tasks():
+    titles = [
+        "Study Python",
+        "Study SQL",
+        "Study FastAPI",
+    ]
+    expected_tasks = []
+    for title in titles:
+        response = client.post(
+            "/tasks",
+            json={"title": title},
+        )
+
+        assert response.status_code == 201
+        data = response.json()
+        expected_tasks.append(data)
+
+    task_id = expected_tasks[1]["id"]
+    response = client.delete(f"/tasks/{task_id}")
+    assert response.status_code == 204
+    assert response.content == b""
+    expected_tasks.pop(1)
+
+    response = client.get("/tasks")
+    assert response.status_code == 200
+    assert response.json() == expected_tasks
+
+
+def test_deleted_task_id_is_not_reused():
+    titles = [
+        "Study Python",
+        "Study SQL",
+    ]
+    for title in titles:
+        response = client.post(
+            "/tasks",
+            json={"title": title},
+        )
+
+        assert response.status_code == 201
+        task_id = response.json()["id"]
+
+    response = client.delete(f"/tasks/{task_id}")
+    assert response.status_code == 204
+    assert response.content == b""
+
+    response = client.post(
+        "/tasks",
+        json={"title": "Study FastAPI"},
+    )
+    assert response.status_code == 201
+    assert response.json()["id"] == 3
+
+
+def test_delete_task_not_found():
+    response = client.post(
+        "/tasks",
+        json={"title": "Python"},
+    )
+    assert response.status_code == 201
+
+    response = client.delete("/tasks/999")
+    assert response.status_code == 404
+
+
+def test_delete_task_invalid_id():
+    response = client.post(
+        "/tasks",
+        json={"title": "Python"},
+    )
+    assert response.status_code == 201
+
+    response = client.delete("/tasks/abc")
+    assert response.status_code == 422
+
+
+def test_delete_task_repeatedly():
+    response = client.post(
+        "/tasks",
+        json={"title": "Python"},
+    )
+    assert response.status_code == 201
+    task_id = response.json()["id"]
+
+    response = client.delete(f"/tasks/{task_id}")
+    assert response.status_code == 204
+    assert response.content == b""
+
+    response = client.delete(f"/tasks/{task_id}")
+    assert response.status_code == 404
+
+    response = client.delete(f"/tasks/{task_id}")
+    assert response.status_code == 404
