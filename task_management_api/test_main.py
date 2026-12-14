@@ -13,6 +13,16 @@ def reset_tasks():
     main.next_id = 1
 
 
+
+def create_test_task(payload: dict) -> dict:
+    response = client.post(
+        "/tasks",
+        json=payload,
+    )
+    assert response.status_code == 201
+    return response.json()
+
+
 def test_root():
     response = client.get("/")
 
@@ -148,12 +158,7 @@ def test_create_task_valid_input(
 
 
 def test_get_task():
-    response = client.post(
-        "/tasks",
-        json={"title": "Study Python"},
-    )
-    assert response.status_code == 201
-    post_data = response.json()
+    post_data = create_test_task({"title": "Python"})
     task_id = post_data["id"]
 
     response = client.get(f"/tasks/{task_id}")
@@ -182,13 +187,7 @@ def test_get_tasks():
     ]
     expected_tasks = []
     for title in titles:
-        response = client.post(
-            "/tasks",
-            json={"title": title},
-        )
-
-        assert response.status_code == 201
-        data = response.json()
+        data = create_test_task({"title": title})
         expected_tasks.append(data)
 
     response = client.get("/tasks")
@@ -218,12 +217,7 @@ def test_get_tasks_filtered(
         "Study FastAPI",
     ]
     for title in titles:
-        response = client.post(
-            "/tasks",
-            json={"title": title},
-        )
-
-        assert response.status_code == 201
+        create_test_task({"title": title})
 
     response = client.patch(
         "/tasks/2",
@@ -243,11 +237,7 @@ def test_get_tasks_filtered(
 
 
 def test_get_tasks_filtered_no_match():
-    response = client.post(
-        "/tasks",
-        json={"title": "Python"},
-    )
-    assert response.status_code == 201
+    create_test_task({"title": "Python"})
 
     response = client.get(
         "/tasks",
@@ -285,15 +275,12 @@ def test_get_tasks_invalid_completed():
     ],
 )
 def test_update_task(payload):
-    response = client.post(
-        "/tasks",
-        json={
+    data = create_test_task(
+        {
             "title": "Study Python",
             "description": "Read chapter 1",
-        },
+        }
     )
-    assert response.status_code == 201
-    data = response.json()
     expected = data.copy()
     expected.update(payload)
 
@@ -311,31 +298,28 @@ def test_update_task(payload):
 
 
 def test_update_task_completed_to_false():
-    response = client.post(
-        "/tasks",
-        json={"title": "Python"},
-    )
-    assert response.status_code == 201
+    data = create_test_task({"title": "Python"})
+    task_id = data["id"]
 
     response = client.patch(
-        "/tasks/1",
+        f"/tasks/{task_id}",
         json={"completed": True},
     )
     assert response.status_code == 200
     assert response.json()["completed"] is True
 
-    response = client.get("/tasks/1")
+    response = client.get(f"/tasks/{task_id}")
     assert response.status_code == 200
     assert response.json()["completed"] is True
 
     response = client.patch(
-        "/tasks/1",
+        f"/tasks/{task_id}",
         json={"completed": False},
     )
     assert response.status_code == 200
     assert response.json()["completed"] is False
 
-    response = client.get("/tasks/1")
+    response = client.get(f"/tasks/{task_id}")
     assert response.status_code == 200
     assert response.json()["completed"] is False
 
@@ -364,15 +348,12 @@ def test_update_task_completed_to_false():
     ],
 )
 def test_update_task_invalid_input(payload):
-    response = client.post(
-        "/tasks",
-        json={
+    expected = create_test_task(
+        {
             "title": "Python",
             "description": "Study chapter 1",
         }
     )
-    assert response.status_code == 201
-    expected = response.json()
 
     response = client.patch(
         "/tasks/1",
@@ -386,11 +367,7 @@ def test_update_task_invalid_input(payload):
 
 
 def test_update_task_not_found():
-    response = client.post(
-        "/tasks",
-        json={"title": "Python"},
-    )
-    assert response.status_code == 201
+    create_test_task({"title": "Python"})
 
     response = client.patch(
         "/tasks/999",
@@ -400,11 +377,7 @@ def test_update_task_not_found():
 
 
 def test_update_task_invalid_id():
-    response = client.post(
-        "/tasks",
-        json={"title": "Python"},
-    )
-    assert response.status_code == 201
+    create_test_task({"title": "Python"})
 
     response = client.patch(
         "/tasks/abc",
@@ -414,12 +387,8 @@ def test_update_task_invalid_id():
 
 
 def test_delete_task():
-    response = client.post(
-        "/tasks",
-        json={"title": "Python"},
-    )
-    assert response.status_code == 201
-    task_id = response.json()["id"]
+    data = create_test_task({"title": "Python"})
+    task_id = data["id"]
 
     response = client.delete(f"/tasks/{task_id}")
     assert response.status_code == 204
@@ -441,13 +410,7 @@ def test_delete_task_keeps_other_tasks():
     ]
     expected_tasks = []
     for title in titles:
-        response = client.post(
-            "/tasks",
-            json={"title": title},
-        )
-
-        assert response.status_code == 201
-        data = response.json()
+        data = create_test_task({"title": title})
         expected_tasks.append(data)
 
     task_id = expected_tasks[1]["id"]
@@ -467,13 +430,8 @@ def test_deleted_task_id_is_not_reused():
         "Study SQL",
     ]
     for title in titles:
-        response = client.post(
-            "/tasks",
-            json={"title": title},
-        )
-
-        assert response.status_code == 201
-        task_id = response.json()["id"]
+        data = create_test_task({"title": title})
+        task_id = data["id"]
 
     response = client.delete(f"/tasks/{task_id}")
     assert response.status_code == 204
@@ -488,34 +446,22 @@ def test_deleted_task_id_is_not_reused():
 
 
 def test_delete_task_not_found():
-    response = client.post(
-        "/tasks",
-        json={"title": "Python"},
-    )
-    assert response.status_code == 201
+    create_test_task({"title": "Python"})
 
     response = client.delete("/tasks/999")
     assert response.status_code == 404
 
 
 def test_delete_task_invalid_id():
-    response = client.post(
-        "/tasks",
-        json={"title": "Python"},
-    )
-    assert response.status_code == 201
+    create_test_task({"title": "Python"})
 
     response = client.delete("/tasks/abc")
     assert response.status_code == 422
 
 
 def test_delete_task_repeatedly():
-    response = client.post(
-        "/tasks",
-        json={"title": "Python"},
-    )
-    assert response.status_code == 201
-    task_id = response.json()["id"]
+    data = create_test_task({"title": "Python"})
+    task_id = data["id"]
 
     response = client.delete(f"/tasks/{task_id}")
     assert response.status_code == 204
