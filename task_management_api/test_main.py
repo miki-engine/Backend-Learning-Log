@@ -1,16 +1,15 @@
 from fastapi.testclient import TestClient
 from main import app
 import pytest
-import main
-
+import task_store
 
 client = TestClient(app)
 
 
 @pytest.fixture(autouse=True)
 def reset_tasks():
-    main.tasks.clear()
-    main.next_id = 1
+    task_store.tasks.clear()
+    task_store.next_id = 1
 
 
 
