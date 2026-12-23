@@ -1,7 +1,7 @@
-from datetime import datetime
+from datetime import UTC, datetime
 from typing import Annotated, Self
 
-from pydantic import BaseModel, ConfigDict, StringConstraints, model_validator
+from pydantic import BaseModel, ConfigDict, StringConstraints, model_validator, field_validator
 
 
 TitleStr = Annotated[
@@ -44,3 +44,11 @@ class TaskRead(BaseModel):
     description: DescriptionStr | None
     completed: bool
     created_at: datetime
+
+    @field_validator("created_at")
+    @classmethod
+    def ensure_utc(cls, v: datetime) -> datetime:
+        if v.tzinfo is None:
+            return v.replace(tzinfo=UTC)
+
+        return v.astimezone(UTC)
