@@ -18,3 +18,4 @@ class Task(Base):
     created_at: Mapped[datetime] = mapped_column(
         default=lambda: datetime.now(UTC),
     )
+    
