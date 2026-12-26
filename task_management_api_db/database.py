@@ -1,6 +1,10 @@
 from pathlib import Path
+from typing import Annotated
+from collections.abc import Generator
+
+from fastapi import Depends
 from sqlalchemy import create_engine
-from sqlalchemy.orm import sessionmaker
+from sqlalchemy.orm import sessionmaker, Session
 
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -14,3 +18,15 @@ engine = create_engine(
 )
 
 SessionLocal = sessionmaker(bind=engine)
+
+
+def get_db() -> Generator[Session, None, None]:
+    with SessionLocal() as db:
+        try:
+            yield db
+        except Exception:
+            db.rollback()
+            raise
+
+
+DbSession = Annotated[Session, Depends(get_db)]
