@@ -1,6 +1,8 @@
 from contextlib import asynccontextmanager
+from collections.abc import Sequence
 
 from fastapi import FastAPI
+from sqlalchemy import select
 
 from task_management_api_db.database import engine, DbSession
 from task_management_api_db.models import Base, Task
@@ -40,3 +42,15 @@ def create_task(task: TaskCreate, db: DbSession) -> Task:
     db.refresh(new_task)
 
     return new_task
+
+
+@app.get(
+    "/tasks",
+    response_model=list[TaskRead],
+)
+def list_tasks(db: DbSession) -> Sequence[Task]:
+    stmt = select(Task)
+    stmt = stmt.order_by(Task.id.asc())
+    tasks = db.scalars(stmt).all()
+
+    return tasks
