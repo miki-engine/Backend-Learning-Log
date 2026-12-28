@@ -48,8 +48,15 @@ def create_task(task: TaskCreate, db: DbSession) -> Task:
     "/tasks",
     response_model=list[TaskRead],
 )
-def list_tasks(db: DbSession) -> Sequence[Task]:
+def list_tasks(
+    db: DbSession,
+    completed: bool | None = None,
+) -> Sequence[Task]:
     stmt = select(Task)
+
+    if completed is not None:
+        stmt = stmt.where(Task.completed == completed)
+
     stmt = stmt.order_by(Task.id.asc())
     tasks = db.scalars(stmt).all()
 
