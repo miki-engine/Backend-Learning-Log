@@ -1,7 +1,7 @@
 from contextlib import asynccontextmanager
 from collections.abc import Sequence
 
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from sqlalchemy import select
 
 from task_management_api_db.database import engine, DbSession
@@ -61,3 +61,23 @@ def list_tasks(
     tasks = db.scalars(stmt).all()
 
     return tasks
+
+
+@app.get(
+    "/tasks/{task_id}",
+    response_model=TaskRead,
+)
+def get_task_by_id(
+    task_id: int,
+    db: DbSession,
+) -> Task:
+    stmt = select(Task).where(Task.id == task_id)
+    task = db.scalars(stmt).one_or_none()
+
+    if task is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Task not found",
+        )
+
+    return task
