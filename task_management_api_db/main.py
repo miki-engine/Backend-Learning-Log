@@ -6,7 +6,7 @@ from sqlalchemy import select
 
 from task_management_api_db.database import engine, DbSession
 from task_management_api_db.models import Base, Task
-from task_management_api_db.schemas import TaskCreate, TaskRead
+from task_management_api_db.schemas import TaskCreate, TaskRead, TaskUpdate
 
 
 @asynccontextmanager
@@ -81,3 +81,32 @@ def get_task_by_id(
         )
 
     return task
+
+
+@app.patch(
+    "/tasks/{task_id}",
+    response_model=TaskRead,
+)
+def update_task(
+    task_id: int,
+    task: TaskUpdate,
+    db: DbSession,
+) -> Task:
+    stmt = select(Task).where(Task.id == task_id)
+    db_task = db.scalars(stmt).one_or_none()
+
+    if db_task is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Task not found",
+        )
+
+    update_data = task.model_dump(exclude_unset=True)
+
+    for field, value in update_data.items():
+        setattr(db_task, field, value)
+
+    db.commit()
+    db.refresh(db_task)
+
+    return db_task
