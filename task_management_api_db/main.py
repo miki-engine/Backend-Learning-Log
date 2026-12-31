@@ -110,3 +110,24 @@ def update_task(
     db.refresh(db_task)
 
     return db_task
+
+
+@app.delete(
+    "/tasks/{task_id}",
+    status_code=204,
+)
+def delete_task(
+    task_id: int,
+    db: DbSession,
+) -> None:
+    stmt = select(Task).where(Task.id == task_id)
+    db_task = db.scalars(stmt).one_or_none()
+
+    if db_task is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Task not found",
+        )
+
+    db.delete(db_task)
+    db.commit()
